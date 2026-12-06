@@ -71,7 +71,7 @@ class LocalRuntimeIntegrationTests(unittest.TestCase):
             patch.object(provider, 'stored_keys', return_value={}),
             patch.object(provider, 'Model', side_effect=AssertionError('No model call is authorized')),
             patch.object(sandbox, 'run_checks', side_effect=AssertionError('Docker was not selected')),
-            patch.object(sandbox, 'health', return_value={'ready': False, 'engine': False,
+            patch.object(sandbox, 'cached_health', return_value={'ready': False, 'engine': False,
                          'local_context': False, 'images': {}, 'detail': 'Docker is not installed.'}),
             patch.object(scanner.shutil, 'which', return_value=None),
             patch.object(scanner, '_osv', return_value=([], {'name': 'OSV dependencies',

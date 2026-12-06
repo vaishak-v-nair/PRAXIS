@@ -8,7 +8,7 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const MARKER = '.praxis-static-output';
 
 export function buildVercelSite(root = ROOT) {
-  root = path.resolve(root);
+  root = fs.realpathSync(root);
   const web = path.join(root, 'web'), destination = path.join(web, 'dist');
   if (fs.lstatSync(web).isSymbolicLink() || path.relative(root, destination).replaceAll('\\', '/') !== 'web/dist') {
     throw new Error('Vercel output must stay in the real web/dist directory.');

@@ -75,6 +75,20 @@ test('installed Review coding-agent bridge keeps shared adapters and rejects mis
   assert.ok(layout.sources.files.some(file => file.relative === 'tools/agent/execute.js'));
 });
 
+test('installed evidence bridge returns actual registry status through a filesystem alias', t => {
+  const { home, directory } = fixture(t);
+  const layout = reviewLayout({ home, version: '1.0.0' }); stageReview(layout);
+  const alias = path.join(directory, 'runtime-alias');
+  fs.symlinkSync(layout.root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  const result = spawnSync(process.execPath, [path.join(alias, 'tools/mcp-evidence.mjs')], {
+    cwd: alias, input: '{"mode":"status"}', encoding: 'utf8', timeout: 10000, env: {},
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const sources = JSON.parse(result.stdout);
+  assert.deepEqual(sources.map(source => source.id), ['github', 'playwright', 'sentry', 'supabase']);
+  assert.ok(sources.every(source => source.status === 'not_queried' && !source.configured));
+});
+
 test('upgrades retain one data folder, keep previous releases, and refuse modified managed source', t => {
   const { layout, source, home, write } = fixture(t);
   stageReview(layout);
