@@ -27,6 +27,18 @@ import { spawnSync } from 'node:child_process';
  */
 export const RULES = [
   {
+    id: 'local-project-copy',
+    why: 'consolidated private repositories and external project copies are not public PRAXIS source',
+    publicOnly: false,
+    test: (p) => /^(?:PRAXIS-private|PRAXIS-promo|ReGen)(?:\/|$)/i.test(p),
+  },
+  {
+    id: 'browser-artifacts',
+    why: 'local browser sessions and screenshots may contain private project information',
+    publicOnly: false,
+    test: (p) => p.startsWith('.playwright-cli/') || p.startsWith('output/playwright/'),
+  },
+  {
     id: 'local-review-state',
     why: '.regen/ contains local project snapshots, job state and service credentials — never source',
     publicOnly: false,
@@ -40,6 +52,12 @@ export const RULES = [
       const name = p.slice(p.lastIndexOf('/') + 1).toLowerCase();
       return name !== '.env.example' && (name === '.env' || name.startsWith('.env.'));
     },
+  },
+  {
+    id: 'credential-store',
+    why: 'local package credentials or a private signing-key container must not be published',
+    publicOnly: false,
+    test: (p) => /(?:^|\/)(?:\.npmrc|\.pypirc|[^/]*\.(?:p12|pfx)|[^/]*-private\.pem)$/i.test(p),
   },
   {
     id: 'obsidian',
@@ -61,9 +79,30 @@ export const RULES = [
   },
   {
     id: 'internal-docs',
-    why: 'an internal design document, tracked only on the confidential branch',
+    why: 'an internal design/strategy/promo document, tracked only on the confidential branch',
     publicOnly: true,
-    test: (p) => p === 'DESIGN.md' || p === 'TRAY-VISION.md',
+    test: (p) =>
+      p === 'private' ||
+      p.startsWith('private/') ||
+      p === 'telemetry-worker' ||
+      p.startsWith('telemetry-worker/') ||
+      p === 'wrangler.toml' ||
+      p === 'web/praxis-soft-aurora.html' ||
+      [
+        'DESIGN.md',
+        'TRAY-VISION.md',
+        'FRONTIER.md',
+        'GOVERNOR.md',
+        'HERMES-TEARDOWN.md',
+        'MARKET-RESEARCH-2026-07.md',
+        'MISSION-CONTROL.md',
+        'MONETIZATION.md',
+        'SPEC-checkpoint.md',
+        'TELEMETRY-DESIGN.md',
+        'YC-CONCEPT.md',
+        'YC-NARRATIVE.md',
+        'LAUNCH-COPY.md',
+      ].includes(p),
   },
   {
     id: 'local-memory',

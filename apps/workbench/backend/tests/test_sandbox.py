@@ -12,6 +12,30 @@ from regen import sandbox, scanner
 
 
 class SandboxTests(unittest.TestCase):
+    def test_optional_docker_probe_does_not_block_source_review_health(self):
+        entered, release = threading.Event(), threading.Event()
+        observed = {'ready': True, 'engine': True, 'local_context': True, 'images': {}, 'detail': 'Probe completed.'}
+        def slow_probe():
+            entered.set()
+            self.assertTrue(release.wait(5))
+            sandbox._health_cache = (sandbox.time.monotonic(), observed)
+            return observed
+        with patch.object(sandbox, '_health_cache', (0.0, None)), \
+                patch.object(sandbox, '_health_refresh_thread', None, create=True), \
+                patch.object(sandbox, 'health', side_effect=slow_probe) as probe:
+            try:
+                initial = sandbox.cached_health()
+                self.assertFalse(initial['ready'])
+                self.assertEqual(initial['status'], 'checking')
+                self.assertTrue(entered.wait(1))
+                self.assertFalse(sandbox.cached_health()['ready'])
+                self.assertEqual(probe.call_count, 1, 'Concurrent health reads share one bounded probe')
+            finally:
+                release.set()
+                if sandbox._health_refresh_thread:
+                    sandbox._health_refresh_thread.join(5)
+            self.assertEqual(sandbox.cached_health(), observed)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)

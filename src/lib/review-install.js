@@ -131,11 +131,21 @@ function setupLock(home) {
   return () => { if (fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8')).nonce === nonce) fs.unlinkSync(file); };
 }
 
-export function setupNpm(args, env = process.env) {
-  const candidates = [env.npm_execpath, path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')];
-  const entry = candidates.find(file => file && path.basename(file) === 'npm-cli.js' && fs.existsSync(file));
+export function setupNpm(args, env = process.env, { execPath = process.execPath } = {}) {
+  const binaryDirectory = path.dirname(execPath);
+  const candidates = [env.npm_execpath,
+    path.join(binaryDirectory, 'node_modules/npm/bin/npm-cli.js'),
+    path.resolve(binaryDirectory, '../lib/node_modules/npm/bin/npm-cli.js')];
+  // Unix installers commonly expose npm as a symlink, independently of Node's
+  // own prefix. Resolve its JS entry instead of invoking a shell command.
+  for (const directory of (env.PATH || env.Path || '').split(path.delimiter).filter(Boolean)) {
+    try { candidates.push(fs.realpathSync(path.join(directory, 'npm'))); } catch { /* Not an npm installation. */ }
+  }
+  const entry = candidates.find(file => {
+    try { return file && path.basename(file) === 'npm-cli.js' && fs.statSync(file).isFile(); } catch { return false; }
+  });
   if (!entry) throw new Error('Node.js with npm is required. Install the official Node.js 22+ LTS distribution.');
-  return { command: process.execPath, args: [entry, ...args] };
+  return { command: execPath, args: [entry, ...args] };
 }
 
 export async function setupReview(layout, { run = runCommand, uv = ensureUv, signal, log = console.log } = {}) {

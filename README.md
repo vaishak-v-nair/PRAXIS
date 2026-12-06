@@ -38,8 +38,8 @@ node src/cli.js review
 ```
 
 The managed launcher prepares the optional app, installs private Python, builds
-the production interface, then opens `http://127.0.0.1:3000` after both services
-respond. Saved reviews use persistent user data outside npm's cache. Git and
+the production interface, then opens its authenticated loopback address after
+both services respond. Saved reviews use persistent user data outside npm's cache. Git and
 system Python and Docker are not required to start this managed path. `review --check` checks
 readiness without installation; `review --setup-only` prepares without launch.
 
@@ -75,6 +75,30 @@ brand masters, and the separate Unreal/Blender experiments in this checkout are
 not public source. Git ignores them, and the privacy guard rejects those paths
 if they are accidentally staged. See [the codebase map](docs/PRODUCT-MAP.md)
 for the evidence boundaries between these surfaces.
+
+## Public website
+
+The landing page uses the original PRAXIS serif typography, warm palette, and
+axolotl companion. Its primary actions open the real browser source trial or
+the local setup guide. The expandable toolkit retains memory, claim checks,
+MCP, and tray guidance. Both themes, mobile navigation, keyboard controls,
+reduced motion, and clipboard recovery are covered by the public-site browser
+check.
+
+`web/_src.html` is the landing source. `scripts/build-vercel-site.mjs` generates
+the allowlisted production directory in `web/dist`; Cloudflare uses the same
+public file list. Local private folders are never deployment inputs.
+
+```powershell
+node scripts/build-vercel-site.mjs
+python -m http.server 4186 --bind 127.0.0.1 --directory web/dist
+# After installing the documented development dependencies:
+apps/workbench/.venv/Scripts/python.exe -B apps/workbench/tools/public_frontend_smoke.py
+apps/workbench/.venv/Scripts/python.exe -B apps/workbench/tools/browser_review_smoke.py
+```
+
+GitHub preparation and the current verification scope are documented in
+[the website and repository review](docs/testing/WEBSITE-RELEASE-2026-12-06.md).
 
 ## How it works
 

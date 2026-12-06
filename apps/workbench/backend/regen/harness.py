@@ -65,6 +65,7 @@ class ExecutionHarness:
                 file = Path(self.path_validator(arguments.get('path')))
                 if not file.resolve().is_relative_to(self.root) or file.is_symlink():
                     raise PermissionError('Tool destination must remain inside the specialist copy.')
+                file = file.resolve()
                 record['path'] = redact(file.relative_to(self.root).as_posix())
                 record['before'] = _digest(file)
                 record['status'] = 'failed'

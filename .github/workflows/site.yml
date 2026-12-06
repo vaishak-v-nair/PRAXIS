@@ -1,0 +1,52 @@
+name: Public website
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'scripts/build-*.mjs', 'apps/workbench/backend/regen/scanner.py', 'apps/workbench/backend/regen/reality.py', 'apps/workbench/tools/public_frontend_smoke.py', 'apps/workbench/tools/browser_review_smoke.py', 'apps/workbench/package-lock.json', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['web/**', 'scripts/build-*.mjs', 'apps/workbench/backend/regen/scanner.py', 'apps/workbench/backend/regen/reality.py', 'apps/workbench/tools/public_frontend_smoke.py', 'apps/workbench/tools/browser_review_smoke.py', 'apps/workbench/package-lock.json', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    if: github.repository == 'vaishak-v-nair/PRAXIS'
+    name: Public site · layout and browser review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --prefix apps/workbench --ignore-scripts
+      - run: python -m pip install -r apps/workbench/backend/requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Generate the allowlisted production site
+        run: node scripts/build-vercel-site.mjs
+      - name: Static deployment and release contracts
+        run: node scripts/ci/run-tests.mjs test/public-site.test.js test/browser-review.test.js
+      - name: Responsive layout, accessibility, and navigation
+        run: python -B apps/workbench/tools/public_frontend_smoke.py
+      - name: Real in-browser source review and failure recovery
+        run: python -B apps/workbench/tools/browser_review_smoke.py
+      - name: Retain browser evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: public-site-qa
+          path: |
+            output/playwright/public-site/
+            apps/workbench/.regen/artifacts/browser-review*
+          if-no-files-found: ignore
+          retention-days: 7

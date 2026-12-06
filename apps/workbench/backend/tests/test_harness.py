@@ -11,15 +11,17 @@ class HarnessTests(unittest.TestCase):
     def test_real_edit_has_hash_evidence_without_source_or_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            (root / 'alias').mkdir()
             file = root / 'app.py'
             file.write_text('private original source')
             harness = ExecutionHarness(root, 'Implementation repair',
                 {'edit_file': lambda args: file.write_text(args['replace'])},
-                lambda path: root / path, threading.Event())
+                lambda path: root / 'alias' / '..' / path, threading.Event())
             harness.execute('edit_file', {'path': 'app.py', 'replace': 'private replacement source'})
             records = harness.evidence
             self.assertNotEqual(records[0]['before'], records[0]['after'])
             self.assertEqual(records[0]['status'], 'completed')
+            self.assertEqual(records[0]['path'], 'app.py')
             self.assertNotIn('private', json.dumps(records))
             self.assertTrue(verify_evidence(records))
             records[0]['status'] = 'invented_success'

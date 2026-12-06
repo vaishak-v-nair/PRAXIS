@@ -10,14 +10,14 @@
 @media(max-width:600px){main{padding:32px 16px 40px}.app-header{padding:16px;flex-wrap:wrap;gap:16px}.app-header nav{width:100%;justify-content:space-between;gap:12px}.brand span{font-size:12px;margin-left:4px}.privacy-pill{font-size:11px}.panel{padding:24px 16px}.intake-grid,.report-grid{gap:16px}.scope dl{display:block}.metric-grid{grid-template-columns:1fr 1fr}.metric strong{font-size:25px}.section-heading{gap:8px}.section-heading h2{font-size:21px}.badge{font-size:10px}.results-heading{flex-direction:column}.results-heading h2{font-size:24px}.button-row{gap:8px}.button-row>.button{flex:1}.run-actions>.primary{width:100%}footer{padding:24px 16px;flex-wrap:wrap}.page-heading>p{font-size:14px}.folder-zone .button-row{flex-direction:column}.folder-zone .button-row>.button{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
 
-/* Shared PRAXIS product language across the hosted trial and local setup. */
-:root{--bg:#f6f7f6;--surface:#fff;--elevated:#edf1ee;--line:#dce3df;--text:#182b30;--muted:#44565a;--accent:#a63f2d;--on-accent:#fff;--peach:#e9bcaf;--folder-line:#a63f2d;--scope:#f4f6f4}
-:root[data-theme="dark"]{--bg:#101c20;--surface:#18282c;--elevated:#21363a;--line:#395056;--text:#f7faf8;--muted:#c5d0cd;--accent:#f1a38d;--on-accent:#1a2425;--scope:#1c2f33;--peach:#785148;--folder-line:#f1a38d}
+/* Shared PRAXIS warm editorial palette across the hosted trial and local setup. */
+:root{color-scheme:light;--bg:#f8f3e7;--surface:#fffdf8;--elevated:#efe7d4;--line:#d9ceb8;--text:#2b2019;--muted:#5e4e43;--accent:#b82c16;--on-accent:#fffdf8;--peach:#e9c3b3;--folder-line:#9e3c28;--danger:#94241a;--danger-bg:#fbe9e6;--danger-line:#d89c94;--warning:#734c0a;--warning-bg:#f9edd0;--warning-line:#c8ad6c;--good:#1f6142;--good-bg:#e8f3eb;--good-line:#9bc0aa;--scope:#f3ebd9}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#150d0b;--surface:#231a10;--elevated:#302319;--line:#544033;--text:#f0e7d6;--muted:#c7bba8;--accent:#ff6f52;--on-accent:#150d0b;--danger:#ffb4a8;--danger-bg:#3b1d19;--danger-line:#8c4e46;--warning:#f3c86a;--warning-bg:#352815;--warning-line:#856835;--good:#7bd09a;--good-bg:#162e23;--good-line:#3e7558;--scope:#1e150e;--peach:#7c4738;--folder-line:#ff7e63}
 body{font-family:Inter,"Segoe UI",ui-sans-serif,system-ui,sans-serif}
-h1,h2,h3{letter-spacing:-.03em}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.025em}
 h1{font-size:clamp(36px,4.8vw,54px)}
 .app-header{background:var(--surface);min-height:70px;border-color:var(--line)}
-.brand{letter-spacing:-.035em}
+.brand{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:-.03em}
 main{max-width:1224px;padding-top:56px}
 .page-heading{max-width:780px;margin-bottom:36px}
 .page-heading>p{max-width:65ch;margin:18px 0;font-size:16px}

@@ -106,3 +106,12 @@ test('a real missing default extractor falls back without an account on Windows 
   assert.equal(manifest.claims[0].source.extractor, 'local-conservative-fallback');
   assert.equal(manifest.claims[0].scope.kind, 'file-change');
 });
+
+test('an extractor closing stdin early rejects without an unhandled pipe error', async () => {
+  await assert.rejects(extractClaims('Updated README.md\n' + 'x'.repeat(1024 * 1024), {
+    env: { ...process.env, ANTHROPIC_API_KEY: '', PRAXIS_VERIFY_EXTRACTOR_CMD: JSON.stringify([
+      process.execPath, '-e', 'require("node:fs").closeSync(0); setTimeout(() => process.exit(2), 30);',
+    ]) },
+    fallbackPaths: ['README.md'],
+  }), error => error.code === 'extractor-failed');
+});

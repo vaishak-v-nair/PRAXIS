@@ -19,6 +19,8 @@ PRIVATE = {'.npmrc', '.pypirc', '.netrc', '.git-credentials', 'credentials',
            'id_rsa', 'id_ed25519', '.ssh', '.aws', '.azure', '.kube', '.praxis'}
 _health_lock = threading.Lock()
 _health_cache = (0.0, None)
+_health_refresh_lock = threading.Lock()
+_health_refresh_thread = None
 
 
 def command_runtime(argv):
@@ -64,6 +66,31 @@ def archive_source(root, target, cancelled):
             info.mode = 0o755 if file.stat().st_mode & 0o111 else 0o644
             archive.addfile(info, io.BytesIO(raw))
     return count
+
+
+def cached_health():
+    """Keep optional Docker discovery off the source-review availability path."""
+    global _health_refresh_thread
+    cached = _health_cache
+    if cached[1] is not None and time.monotonic() - cached[0] < 10:
+        return cached[1]
+    with _health_refresh_lock:
+        if _health_refresh_thread is None or not _health_refresh_thread.is_alive():
+            def refresh():
+                global _health_cache
+                try:
+                    health()
+                except Exception:
+                    _health_cache = (time.monotonic(), {
+                        'ready': False, 'engine': False, 'local_context': False,
+                        'images': {}, 'status': 'unavailable',
+                        'detail': 'Docker discovery could not finish. Source review remains available.',
+                    })
+            _health_refresh_thread = threading.Thread(target=refresh, daemon=True, name='docker-readiness')
+            _health_refresh_thread.start()
+    return {'ready': False, 'engine': False, 'local_context': False,
+            'images': {}, 'status': 'checking',
+            'detail': 'Checking optional Docker availability. Source review is ready without Docker.'}
 
 
 def health():

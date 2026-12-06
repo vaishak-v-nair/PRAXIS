@@ -14,6 +14,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com); versions follow
 
 ## [Unreleased]
 
+### Changed
+
+- Restored the classic warm PRAXIS landing design, serif typography and axolotl
+  companion around the current project-review workflow. Browser trial, local
+  setup, AI-team guidance, memory, MCP and receipt tools remain available.
+- Added responsive, accessibility and interaction checks for the built public
+  site, including mobile navigation, clipboard failure and reduced motion.
+- Updated Workbench Next.js and development evaluation dependencies to patched
+  versions; the CLI still has zero runtime dependencies.
+
+### Fixed
+
+- Optional Docker discovery no longer blocks local service health or makes a
+  source-only review appear offline during a cold start.
+- Managed npm discovery supports Unix installation prefixes and PATH symlinks.
+  A closed extractor input pipe now reports failure without crashing the CLI.
+- Canonicalized Workbench paths before recording evidence or comparing source
+  locations. Private project copies, browser captures and signing containers
+  are excluded from the public Git index by the privacy guard.
+
 ## [0.14.2] — 2026-10-02
 
 ### Added

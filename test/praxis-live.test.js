@@ -11,6 +11,18 @@ import { verifyPublicReceipt } from '../web/receipt/verify.js';
 import { createGraphModel } from '../web/live/graph.js';
 
 const ORDER = ['extractor', 'retriever', 'verifier', 'judge'];
+const frameworkInstalled = await import('../src/lib/live/langgraph.js').then(() => true, error => {
+  if (error.code === 'ERR_MODULE_NOT_FOUND' && /@langchain\/(langgraph|core)|zod/.test(error.message)) return false;
+  throw error;
+});
+const engine = frameworkInstalled ? 'LangGraph.js' : 'PRAXIS native';
+const mode = frameworkInstalled ? 'framework' : 'fallback';
+if (process.env.PRAXIS_TEST_LIVE_EXTRAS === '1') {
+  assert.ok(frameworkInstalled, 'The optional-framework integration gate requires LangGraph dependencies.');
+  for (const file of ['three.module.js', 'three.core.js']) {
+    assert.ok(fs.existsSync(path.resolve('node_modules/three/build', file)), `The visual integration gate requires ${file}.`);
+  }
+}
 
 for (const [scenario, expected] of [['truthful', 'VERIFIED'], ['false-claim', 'CONTRADICTED']]) {
   test(`PRAXIS Live ${scenario} scenario uses the core engine and returns ${expected}`, async () => {
@@ -45,26 +57,27 @@ for (const [scenario, expected] of [['truthful', 'VERIFIED'], ['false-claim', 'C
   });
 }
 
-test('PRAXIS Live Tier 3 executes the four stages through LangGraph', async () => {
+test('PRAXIS Live orchestration executes all stages with the available engine', async () => {
   const events = [];
   const result = await runLiveScenarioOrchestrated('truthful', { onEvent: (event) => events.push(event) });
   assert.equal(result.verdict, 'VERIFIED');
   const orchestration = events.find((event) => event.type === 'orchestration');
-  assert.equal(orchestration.engine, 'LangGraph.js');
-  assert.equal(orchestration.mode, 'framework');
+  assert.equal(orchestration.engine, engine);
+  assert.equal(orchestration.mode, mode);
+  if (!frameworkInstalled) assert.match(orchestration.reason, /not installed/);
   assert.deepEqual(orchestration.nodes, ORDER);
   assert.deepEqual(events.filter((event) => event.type === 'stage' && event.state === 'running').map((event) => event.stage), ORDER);
   assert.equal(events.at(-1).type, 'result');
 });
 
-test('PRAXIS Live Tier 3 preserves contradicted verdicts through LangGraph', async () => {
+test('PRAXIS Live orchestration preserves contradicted verdicts with the available engine', async () => {
   const events = [];
   const result = await runLiveScenarioOrchestrated('false-claim', { onEvent: (event) => events.push(event) });
   assert.equal(result.verdict, 'CONTRADICTED');
   assert.equal(verifyVerifyReceipt(result.receipt), true);
   const orchestration = events.find((event) => event.type === 'orchestration');
-  assert.equal(orchestration.engine, 'LangGraph.js');
-  assert.equal(orchestration.mode, 'framework');
+  assert.equal(orchestration.engine, engine);
+  assert.equal(orchestration.mode, mode);
   assert.deepEqual(orchestration.nodes, ORDER);
   assert.deepEqual(events.filter((event) => event.type === 'stage' && event.state === 'running').map((event) => event.stage), ORDER);
   assert.equal(events.at(-1).type, 'result');
@@ -86,16 +99,16 @@ test('PRAXIS Live serves one page and streams a token-protected run', async (t) 
   const visual = await fetch(`${origin}/engine-visual.js`);
   assert.equal(visual.status, 200);
   const three = await fetch(`${origin}/three.module.js`);
-  assert.equal(three.status, 200);
+  assert.equal(three.status, fs.existsSync(path.resolve('node_modules/three/build/three.module.js')) ? 200 : 404);
   const threeCore = await fetch(`${origin}/three.core.js`);
-  assert.equal(threeCore.status, 200);
+  assert.equal(threeCore.status, fs.existsSync(path.resolve('node_modules/three/build/three.core.js')) ? 200 : 404);
   const denied = await fetch(`${origin}/api/run`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"scenario":"truthful"}' });
   assert.equal(denied.status, 403);
   const response = await fetch(`${origin}/api/run`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-praxis-token': token }, body: '{"scenario":"truthful"}' });
   assert.equal(response.status, 200);
   const events = (await response.text()).trim().split('\n').map(JSON.parse);
-  assert.equal(events[0].engine, 'LangGraph.js');
-  assert.equal(events[0].mode, 'framework');
+  assert.equal(events[0].engine, engine);
+  assert.equal(events[0].mode, mode);
   assert.equal(events.at(-1).verdict, 'VERIFIED');
   assert.equal(verifyVerifyReceipt(events.at(-1).receipt), true);
 });

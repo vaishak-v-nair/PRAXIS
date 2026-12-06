@@ -37,16 +37,28 @@ with sync_playwright() as playwright:
     context = browser.new_context(viewport={'width': 1280, 'height': 900})
     page = context.new_page()
     errors = []
+    api_responses = []
     event_streams = []
     page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('response', lambda response: api_responses.append({'path': urlparse(response.url).path, 'status': response.status}) if '/api/' in response.url else None)
+    page.on('requestfailed', lambda request: api_responses.append({'path': urlparse(request.url).path, 'failure': request.failure}) if '/api/' in request.url else None)
     page.on('response', lambda response: event_streams.append(response.url) if
             response.status == 200 and '/events' in response.url and
             'text/event-stream' in response.headers.get('content-type', '') else None)
-    page.goto(url, wait_until='networkidle')
+    page.goto(url, wait_until='domcontentloaded')
+    page.wait_for_url(lambda current: not urlparse(current).path.startswith('/__praxis/'),
+                      wait_until='domcontentloaded')
     unauthenticated = playwright.request.new_context()
     denied = unauthenticated.get(origin + '/api/health')
     assert denied.status == 401, 'The private backend was reachable without a browser session'
     unauthenticated.dispose()
+    connected = context.request.get(origin + '/api/health')
+    assert connected.ok, f'Authenticated backend health returned HTTP {connected.status}'
+    try:
+        page.get_by_text('Connected locally', exact=True).wait_for()
+    except Exception:
+        page.screenshot(path=str(root / 'connection-failure.png'), full_page=True)
+        raise AssertionError(f'The rendered UI did not connect to the healthy API. Browser errors: {errors}; API requests: {api_responses}')
     page.get_by_role('button', name='Local path', exact=True).click()
     page.get_by_label('Project folder path').fill(str(root / 'true-change'))
     page.get_by_label('What should it do?', exact=False).fill('Save an item and independently observe the stored count.')

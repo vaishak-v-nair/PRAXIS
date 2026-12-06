@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { reviewHome, reviewSources, reviewLayout, stageReview, setupReview, managedStatus } from '../src/lib/review-install.js';
+import { reviewHome, reviewSources, reviewLayout, stageReview, setupNpm, setupReview, managedStatus } from '../src/lib/review-install.js';
 import { workbenchStatus } from '../src/lib/workbench.js';
 import { reviewOptions } from '../src/commands/review.js';
 
@@ -113,6 +113,26 @@ test('source symlinks are refused before any installation files are written', t 
   fs.symlinkSync(outside, path.join(source, 'components'), process.platform === 'win32' ? 'junction' : 'dir');
   assert.throws(() => reviewLayout({ source, home }), /symbolic link/);
   assert.equal(fs.existsSync(home), false);
+});
+
+test('npm setup resolves Windows and Unix installations without an npm parent process', t => {
+  const { directory } = fixture(t);
+  for (const [name, node, npm] of [
+    ['windows', 'node.exe', 'node_modules/npm/bin/npm-cli.js'],
+    ['unix', 'bin/node', 'lib/node_modules/npm/bin/npm-cli.js'],
+  ]) {
+    const prefix = path.join(directory, name);
+    const entry = path.join(prefix, npm);
+    fs.mkdirSync(path.dirname(entry), { recursive: true });
+    fs.writeFileSync(entry, '// fixture npm entry');
+    const executable = path.join(prefix, node);
+    assert.deepEqual(setupNpm(['ci', '--no-audit'], {}, { execPath: executable }), {
+      command: executable, args: [entry, 'ci', '--no-audit'],
+    });
+  }
+  assert.throws(() => setupNpm(['ci'], { PATH: '' }, {
+    execPath: path.join(directory, 'no-npm', 'node'),
+  }), /Node.js with npm is required/);
 });
 
 test('setup failures stop the pipeline, release its lock, and never record successful setup', async t => {
