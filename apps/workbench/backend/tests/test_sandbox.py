@@ -37,6 +37,12 @@ class SandboxTests(unittest.TestCase):
             self.assertEqual(sandbox.cached_health(), observed)
 
     def setUp(self):
+        # API settings reads can leave an optional one-shot Docker probe running.
+        # Finish that owned probe before replacing its process boundary in tests.
+        refresh = sandbox._health_refresh_thread
+        if refresh is not None:
+            refresh.join(30)
+            self.assertFalse(refresh.is_alive(), 'The bounded Docker probe did not finish')
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         (self.root / 'package.json').write_text(json.dumps({'scripts': {'test': 'node test.js'}}))

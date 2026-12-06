@@ -33,6 +33,7 @@ jobs:
   api:
     if: github.repository == 'vaishak-v-nair/PRAXIS'
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
