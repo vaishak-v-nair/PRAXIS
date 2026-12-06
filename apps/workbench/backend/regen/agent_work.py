@@ -75,7 +75,7 @@ def run_plan(job, *, tool, task, context, data, cancelled, timeout_seconds, emit
     folder = Path(data) / job['id']
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='agent-plan-', dir=folder) as owned:
-        owned = Path(owned)
+        owned = Path(owned).resolve()
         copy = owned / 'project'; copy.mkdir()
         stats, skipped = {}, 0
         for file in scanner._walk(root, stats=stats):

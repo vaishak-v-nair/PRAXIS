@@ -5,8 +5,17 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export function buildPublicSite(root = path.resolve(import.meta.dirname, '..')) {
-root = path.resolve(root);
+root = fs.realpathSync(root);
 const destination = path.join(root, 'apps/workbench/.regen/artifacts/public-site');
+// A platform workspace alias (such as macOS /var) is valid. A link introduced
+// inside that workspace must never redirect a generated write or deletion.
+let parent = root;
+for (const part of ['apps', 'workbench', '.regen', 'artifacts', 'public-site']) {
+  parent = path.join(parent, part);
+  if (fs.existsSync(parent) && fs.lstatSync(parent).isSymbolicLink()) {
+    throw new Error('Public staging must not follow a redirected parent or symbolic link.');
+  }
+}
 // This is one dedicated generated directory, never a source or evidence folder.
 if (fs.existsSync(destination)) {
   if (fs.lstatSync(destination).isSymbolicLink() || fs.realpathSync(destination).toLowerCase() !== destination.toLowerCase()) {

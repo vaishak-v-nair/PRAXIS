@@ -101,7 +101,11 @@ export function extractClaimsWithCommand(report, { task = '', env = process.env,
     const child = spawn(launch.file, launch.args, { env, windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] }); let stdout = '', stderr = '', settled = false;
     const timer = setTimeout(() => { terminateProcessTree(child); finish(new VerifyInputError('extractor-timeout', 'Claude extraction timed out.')); }, timeoutMs);
     const finish = (error, code) => { if (settled) return; settled = true; clearTimeout(timer); if (error || code !== undefined && code !== 0) return reject(error || new VerifyInputError('extractor-failed', `Claude extraction failed: ${redact(stderr).slice(0, 300)}`)); try { resolve(parseExtractionOutput(stdout, { report, extractor: argv[0], promptHash: crypto.createHash('sha256').update(prompt).digest('hex'), responseDigest: crypto.createHash('sha256').update(stdout).digest('hex') })); } catch (e) { reject(e); } };
-    child.stdout.on('data', (c) => { if (stdout.length < 2 * 1024 * 1024) stdout += c; }); child.stderr.on('data', (c) => { if (stderr.length < 8192) stderr += c; }); child.on('error', (e) => finish(new VerifyInputError('extractor-failed', e.message))); child.on('close', (code) => finish(null, code)); child.stdin.end(prompt);
+    child.stdin.on('error', (error) => {
+      terminateProcessTree(child);
+      finish(new VerifyInputError('extractor-failed', `Claude extraction input failed: ${redact(error.message)}`));
+    });
+    child.stdout.on('data', (c) => { if (stdout.length < 2 * 1024 * 1024) stdout += c; }); child.stderr.on('data', (c) => { if (stderr.length < 8192) stderr += c; }); child.on('error', (e) => finish(new VerifyInputError('extractor-failed', redact(e.message)))); child.on('close', (code) => finish(null, code)); child.stdin.end(prompt);
   });
 }
 

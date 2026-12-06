@@ -7,11 +7,18 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+.npmrc
+.pypirc
+*.p12
+*.pfx
+*-private.pem
 
 # Local dogfood artifacts
 .praxis/
 .regen/
 .gstack/
+.playwright-cli/
+output/playwright/
 web/_qa/
 web/dist/
 web/_preview.html
@@ -32,6 +39,23 @@ skills-lock.json
 # public distribution renders are curated into docs/ instead.
 assets/
 TRAY-VISION.md
+private/
+/PRAXIS-private/
+/PRAXIS-promo/
+/ReGen/
+FRONTIER.md
+GOVERNOR.md
+HERMES-TEARDOWN.md
+MARKET-RESEARCH-2026-07.md
+MISSION-CONTROL.md
+MONETIZATION.md
+SPEC-checkpoint.md
+TELEMETRY-DESIGN.md
+YC-CONCEPT.md
+YC-NARRATIVE.md
+LAUNCH-COPY.md
+telemetry-worker/
+wrangler.toml
 
 # Personal Obsidian vault content — never public.
 #

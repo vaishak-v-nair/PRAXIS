@@ -500,7 +500,7 @@ def work(job_id, stage, options, cancelled):
 @app.get("/api/health")
 def health():
     _, provider = modules()
-    result = {**provider.health(), 'docker': sandbox.health()}
+    result = {**provider.health(), 'docker': sandbox.cached_health()}
     if os.getenv('PRAXIS_REVIEW_SERVICE_TOKEN'):
         result['service_instance'] = os.getenv('PRAXIS_REVIEW_SERVICE_INSTANCE')
     return sanitize(result)

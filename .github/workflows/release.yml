@@ -83,6 +83,10 @@ jobs:
       - run: npm run eval:verify
         env:
           PROMPTFOO_DISABLE_TELEMETRY: '1'
+      - name: optional Live framework and visual assets
+        env:
+          PRAXIS_TEST_LIVE_EXTRAS: '1'
+        run: node scripts/ci/run-tests.mjs test/praxis-live.test.js
 
   workbench:
     if: github.repository == 'vaishak-v-nair/PRAXIS'

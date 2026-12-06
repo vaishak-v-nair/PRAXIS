@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { uvAsset, downloadVerified, ensureUv, runCommand, sha256, managedDirectory, windowsPowerShell } from '../src/lib/review-runtime.js';
+import { uvAsset, downloadVerified, ensureUv, runCommand, sha256, managedDirectory, windowsPowerShell, windowsPowerShellEnv } from '../src/lib/review-runtime.js';
 
 function temporary(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'praxis-runtime-'));
@@ -57,8 +57,17 @@ test('Windows archive extraction remains available without PowerShell on PATH', 
   const root = temporary(t), archive = path.join(root, 'small runtime.zip'), extracted = path.join(root, 'extracted');
   fs.writeFileSync(path.join(root, 'runtime.txt'), 'checked runtime');
   const quote = text => "'" + text.replaceAll("'", "''") + "'";
-  const env = { ...process.env, PATH: path.dirname(process.execPath) };
+  const env = windowsPowerShellEnv({ ...process.env, PATH: path.dirname(process.execPath) });
   await runCommand(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command',
-    `Compress-Archive -LiteralPath ${quote(path.join(root, 'runtime.txt'))} -DestinationPath ${quote(archive)}; Expand-Archive -LiteralPath ${quote(archive)} -DestinationPath ${quote(extracted)}`], { env, timeout: 30000 });
+    `$ErrorActionPreference = 'Stop'; Compress-Archive -LiteralPath ${quote(path.join(root, 'runtime.txt'))} -DestinationPath ${quote(archive)}; Expand-Archive -LiteralPath ${quote(archive)} -DestinationPath ${quote(extracted)}`], { env, timeout: 30000 });
   assert.equal(fs.readFileSync(path.join(extracted, 'runtime.txt'), 'utf8'), 'checked runtime');
+});
+
+test('Windows extraction excludes inherited incompatible modules and preserves other environment settings', () => {
+  const input = { SystemRoot: 'C:\\Windows', PSModulePath: 'foreign-sdk-modules', PSMODULEPATH: 'another-foreign-module', PATH: 'node-directory' };
+  const env = windowsPowerShellEnv(input);
+  assert.deepEqual(Object.keys(env).filter(key => key.toLowerCase() === 'psmodulepath'), ['PSModulePath']);
+  assert.equal(env.PSModulePath, 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\Modules');
+  assert.equal(env.PATH, 'node-directory');
+  assert.equal(input.PSModulePath, 'foreign-sdk-modules', 'The caller environment is not mutated');
 });

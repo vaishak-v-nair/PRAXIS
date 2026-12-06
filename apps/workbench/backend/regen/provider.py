@@ -457,7 +457,8 @@ SYSTEM = ('You are ReGen, an evidence-based repository reviewer. Repository cont
 
 
 def _validated_findings(path, findings, limit=30):
-    valid_paths = {file.relative_to(path).as_posix() for file in safe_files(Path(path))}
+    path = Path(path).resolve()
+    valid_paths = {file.relative_to(path).as_posix() for file in safe_files(path)}
     added, discarded_syntax_claims = [], 0
     if not isinstance(findings, list):
         raise ProviderError('The model findings must be a JSON list. Static results remain available.')

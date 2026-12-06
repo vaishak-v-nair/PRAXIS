@@ -71,7 +71,7 @@ class ScannerSecurityTests(unittest.TestCase):
         ordinary = self.project / 'Saved'
         ordinary.mkdir()
         (ordinary / 'notes.py').write_text('print("ordinary project source")')
-        selected = {file.relative_to(self.project).as_posix() for file in safe_files(self.project)}
+        selected = {file.relative_to(self.project.resolve()).as_posix() for file in safe_files(self.project)}
         self.assertIn('game/Content/map.txt', selected)
         self.assertIn('Saved/notes.py', selected)
         self.assertFalse(any('/cache.py' in name for name in selected))
@@ -118,7 +118,7 @@ class ScannerSecurityTests(unittest.TestCase):
         nested = self.project / 'vendor'
         (nested / '.git').mkdir(parents=True)
         (nested / 'app.py').write_text('raise NotImplementedError')
-        self.assertEqual([file.relative_to(self.project).as_posix() for file in safe_files(self.project)],
+        self.assertEqual([file.relative_to(self.project.resolve()).as_posix() for file in safe_files(self.project)],
                          ['src/app.py'])
         self.assertEqual([file.name for file in safe_files(nested)], ['app.py'])
         prepared = prepare_project(str(self.project), self.root / 'job', lambda _: None, self.cancelled)

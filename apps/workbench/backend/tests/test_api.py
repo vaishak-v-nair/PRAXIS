@@ -747,7 +747,7 @@ class ApiIntegrationTests(unittest.TestCase):
         original_write = Path.write_bytes
         failed = []
         def fail_once(path, data):
-            if path == target and not failed:
+            if path.resolve() == target.resolve() and not failed:
                 failed.append(True)
                 raise OSError('Simulated write failure')
             return original_write(path, data)

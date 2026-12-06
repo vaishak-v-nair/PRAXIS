@@ -66,7 +66,7 @@ class EvidenceTests(unittest.TestCase):
         with patch.dict('os.environ', {'PRAXIS_REVIEW_SERVICE_TOKEN': 'test-service-token', 'PRAXIS_REVIEW_SERVICE_INSTANCE': 'instance-fixture'}), TestClient(api.app) as client:
             self.assertEqual(client.get('/api/health').status_code, 401)
             self.assertEqual(client.get('/api/health', headers={'Authorization': 'Bearer wrong-token'}).status_code, 401)
-            with patch.object(api.sandbox, 'health', return_value={'ready': False}):
+            with patch.object(api.sandbox, 'cached_health', return_value={'ready': False}):
                 response = client.get('/api/health', headers={'Authorization': 'Bearer test-service-token'})
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json()['service_instance'], 'instance-fixture')

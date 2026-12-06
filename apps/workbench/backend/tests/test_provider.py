@@ -129,7 +129,8 @@ class ProviderSafetyTests(unittest.TestCase):
             prefix = {**base, 'evidence': 'from fastapi.responses import JSON'}
             wrong_line = {**base, 'evidence': 'value = 1', 'location': {'file': 'api.py', 'line': 99}}
             exact = {**base, 'evidence': 'from fastapi.responses import JSONResponse'}
-            accepted, _ = _validated_findings(root, [prefix, wrong_line, exact])
+            (root / 'alias').mkdir()
+            accepted, _ = _validated_findings(root / 'alias' / '..', [prefix, wrong_line, exact])
         self.assertEqual(len(accepted), 1)
         self.assertEqual(accepted[0]['evidence'], exact['evidence'])
 

@@ -316,3 +316,7 @@ jobs:
         env:
           PROMPTFOO_DISABLE_TELEMETRY: "1"
         run: npm run eval:verify
+      - name: optional Live framework and visual assets
+        env:
+          PRAXIS_TEST_LIVE_EXTRAS: "1"
+        run: node scripts/ci/run-tests.mjs test/praxis-live.test.js

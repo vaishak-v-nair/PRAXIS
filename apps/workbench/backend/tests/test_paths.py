@@ -21,7 +21,8 @@ class RuntimePathsTests(unittest.TestCase):
             (root / '.env').write_text('fixture-only', encoding='utf-8')
             env = {'PRAXIS_WORKBENCH_DATA_DIR': str(root / 'data'),
                    'PRAXIS_WORKBENCH_ENV_FILE': str(root / 'provider.env')}
-            self.assertEqual(runtime_paths(root / 'release', env), (root / 'data', root / 'provider.env'))
+            self.assertEqual(runtime_paths(root / 'release', env),
+                             ((root / 'data').resolve(), (root / 'provider.env').resolve()))
             self.assertFalse((root / 'data').exists())
             self.assertFalse((root / 'provider.env').exists())
 

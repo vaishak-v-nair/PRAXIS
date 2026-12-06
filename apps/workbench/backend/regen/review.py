@@ -58,7 +58,7 @@ def _operation_signals(files):
 
 
 def project_plan(root, commands, memory_available=None):
-    root = Path(root)
+    root = Path(root).resolve()
     files = [file.relative_to(root).as_posix() for file in safe_files(root)]
     tests = [name for name in files if any(part in {'test', 'tests', '__tests__'} for part in name.split('/'))
              or Path(name).stem in {'test', 'tests'} or Path(name).name.startswith('test_')

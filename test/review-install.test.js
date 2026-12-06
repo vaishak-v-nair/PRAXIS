@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { reviewHome, reviewSources, reviewLayout, stageReview, setupReview, managedStatus } from '../src/lib/review-install.js';
+import { reviewHome, reviewSources, reviewLayout, stageReview, setupNpm, setupReview, managedStatus } from '../src/lib/review-install.js';
 import { workbenchStatus } from '../src/lib/workbench.js';
 import { reviewOptions } from '../src/commands/review.js';
 
@@ -75,6 +75,20 @@ test('installed Review coding-agent bridge keeps shared adapters and rejects mis
   assert.ok(layout.sources.files.some(file => file.relative === 'tools/agent/execute.js'));
 });
 
+test('installed evidence bridge returns actual registry status through a filesystem alias', t => {
+  const { home, directory } = fixture(t);
+  const layout = reviewLayout({ home, version: '1.0.0' }); stageReview(layout);
+  const alias = path.join(directory, 'runtime-alias');
+  fs.symlinkSync(layout.root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  const result = spawnSync(process.execPath, [path.join(alias, 'tools/mcp-evidence.mjs')], {
+    cwd: alias, input: '{"mode":"status"}', encoding: 'utf8', timeout: 10000, env: {},
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const sources = JSON.parse(result.stdout);
+  assert.deepEqual(sources.map(source => source.id), ['github', 'playwright', 'sentry', 'supabase']);
+  assert.ok(sources.every(source => source.status === 'not_queried' && !source.configured));
+});
+
 test('upgrades retain one data folder, keep previous releases, and refuse modified managed source', t => {
   const { layout, source, home, write } = fixture(t);
   stageReview(layout);
@@ -113,6 +127,26 @@ test('source symlinks are refused before any installation files are written', t 
   fs.symlinkSync(outside, path.join(source, 'components'), process.platform === 'win32' ? 'junction' : 'dir');
   assert.throws(() => reviewLayout({ source, home }), /symbolic link/);
   assert.equal(fs.existsSync(home), false);
+});
+
+test('npm setup resolves Windows and Unix installations without an npm parent process', t => {
+  const { directory } = fixture(t);
+  for (const [name, node, npm] of [
+    ['windows', 'node.exe', 'node_modules/npm/bin/npm-cli.js'],
+    ['unix', 'bin/node', 'lib/node_modules/npm/bin/npm-cli.js'],
+  ]) {
+    const prefix = path.join(directory, name);
+    const entry = path.join(prefix, npm);
+    fs.mkdirSync(path.dirname(entry), { recursive: true });
+    fs.writeFileSync(entry, '// fixture npm entry');
+    const executable = path.join(prefix, node);
+    assert.deepEqual(setupNpm(['ci', '--no-audit'], {}, { execPath: executable }), {
+      command: executable, args: [entry, 'ci', '--no-audit'],
+    });
+  }
+  assert.throws(() => setupNpm(['ci'], { PATH: '' }, {
+    execPath: path.join(directory, 'no-npm', 'node'),
+  }), /Node.js with npm is required/);
 });
 
 test('setup failures stop the pipeline, release its lock, and never record successful setup', async t => {

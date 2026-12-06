@@ -1,6 +1,6 @@
 // Read-only Workbench bridge. The official registry and transport stay shared
 // with Verify; submitted projects never select an endpoint or executable.
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -120,7 +120,7 @@ export async function collect(input, { env = process.env, clientFactory, fetchIm
     limitation: 'Supplementary vendor observation. It does not replace local checks, bind remote deployment state to this snapshot, or establish production readiness.' };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     let input = ''; for await (const chunk of process.stdin) {
       input += chunk; if (Buffer.byteLength(input) > 8192) throw new Error('Request too large.');

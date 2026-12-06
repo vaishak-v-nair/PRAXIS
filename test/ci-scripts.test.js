@@ -119,6 +119,21 @@ test('the guard catches local review state and credentials at every directory de
   ]).ok, true, 'public templates and similarly named source remain allowed');
 });
 
+test('consolidated private copies and browser captures cannot enter public source', () => {
+  const paths = ['PRAXIS-private/README.md', 'ReGen/.env', 'PRAXIS-promo/launch.md',
+    'private/LAUNCH-COPY.md', '.playwright-cli/session.json', 'output/playwright/capture.png'];
+  const result = checkTrackedPaths(paths, { branch: 'main' });
+  assert.equal(result.violations.length, paths.length);
+  assert.ok(checkTrackedPaths(['apps/workbench/backend/regen/scanner.py',
+    'src/templates/praxis.md', 'docs/REGEN-INTEGRATION.md']).ok);
+});
+
+test('private signing containers and package credentials are rejected without blocking public verifiers', () => {
+  const paths = ['.npmrc', 'nested/.pypirc', 'desktop/signing.pfx', 'nested/signing.p12', 'keys/ed25519-private.pem'];
+  assert.equal(checkTrackedPaths(paths).violations.length, paths.length);
+  assert.ok(checkTrackedPaths(['web/receipt/verify.js', 'docs/public-key.md']).ok);
+});
+
 test('the confidential branch never permits credentials or local review state', () => {
   const result = checkTrackedPaths(['.regen/jobs.sqlite3', 'nested/.env'], { branch: 'confidential' });
   assert.equal(result.ok, false);

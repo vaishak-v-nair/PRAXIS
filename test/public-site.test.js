@@ -97,3 +97,33 @@ test('Vercel staging refuses to replace an unrelated output directory', t => {
   assert.throws(() => buildVercelSite(root), /unrelated/);
   assert.equal(fs.readFileSync(path.join(root, 'web/dist/keep.txt'), 'utf8'), 'unrelated');
 });
+
+test('static deployment supports a canonical workspace reached through a filesystem alias', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'praxis-stage-alias-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const root = path.join(directory, 'workspace'), alias = path.join(directory, 'workspace-alias');
+  fs.mkdirSync(path.join(root, 'web'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'web/index.html'), '<title>Canonical project</title>');
+  fs.symlinkSync(root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+  for (const build of [buildPublicSite, buildVercelSite]) {
+    build(alias);
+    const result = build(alias);
+    assert.equal(fs.readFileSync(path.join(result.destination, 'index.html'), 'utf8'), '<title>Canonical project</title>');
+    assert.ok(result.destination.startsWith(fs.realpathSync(root) + path.sep));
+  }
+});
+
+test('public staging rejects a redirected parent before copying or deleting anything outside its workspace', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'praxis-stage-parent-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const root = path.join(directory, 'workspace'), outside = path.join(directory, 'outside');
+  fs.mkdirSync(path.join(root, 'web'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'apps/workbench'), { recursive: true });
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(root, 'web/index.html'), '<title>Private workspace source</title>');
+  fs.writeFileSync(path.join(outside, 'keep.txt'), 'unrelated data');
+  fs.symlinkSync(outside, path.join(root, 'apps/workbench/.regen'), process.platform === 'win32' ? 'junction' : 'dir');
+  assert.throws(() => buildPublicSite(root), /symbolic link|redirected/);
+  assert.deepEqual(fs.readdirSync(outside), ['keep.txt']);
+  assert.equal(fs.readFileSync(path.join(outside, 'keep.txt'), 'utf8'), 'unrelated data');
+});

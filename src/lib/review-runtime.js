@@ -27,6 +27,14 @@ export function windowsPowerShell(env = process.env) {
     'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 }
 
+export function windowsPowerShellEnv(env = process.env) {
+  // PowerShell 7 exports its module search path. The inbox Windows PowerShell
+  // uses .NET Framework and cannot load those versions of Archive cmdlets.
+  const native = Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== 'psmodulepath'));
+  native.PSModulePath = path.win32.join(path.win32.dirname(windowsPowerShell(env)), 'Modules');
+  return native;
+}
+
 export function managedDirectory(directory, base) {
   if (!path.isAbsolute(base) || !path.isAbsolute(directory)) throw new Error('Managed runtime directories must be absolute.');
   const relative = path.relative(base, directory);
@@ -122,7 +130,7 @@ export async function ensureUv(home, { run = runCommand, fetchImpl, signal, plat
   }
   if (platform === 'win32') {
     const literal = value => "'" + value.replaceAll("'", "''") + "'";
-    await run(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath ${literal(archive)} -DestinationPath ${literal(directory)} -Force`], { signal, timeout: 120000 });
+    await run(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath ${literal(archive)} -DestinationPath ${literal(directory)} -Force`], { signal, timeout: 120000, env: windowsPowerShellEnv() });
   } else {
     await run('tar', ['-xzf', archive, '-C', directory], { signal, timeout: 120000 });
   }
